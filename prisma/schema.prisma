@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./portfolio-demo.db"
+}
+
+model Barber {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  active          Boolean          @default(true)
+  historicalSales HistoricalSale[]
+  sales           Sale[]
+}
+
+model Product {
+  id    Int    @id @default(autoincrement())
+  name  String
+  brand String
+  price Float
+  stock Int
+  sales Sale[]
+}
+
+model Service {
+  id            Int    @id @default(autoincrement())
+  name          String
+  default_price Float
+  sales         Sale[]
+}
+
+model Sale {
+  id            Int      @id @default(autoincrement())
+  type          String
+  amount        Float
+  tip           Float    @default(0)
+  paymentMethod String   @default("CASH")
+  date          DateTime @default(now())
+  barberId      Int
+  productId     Int?
+  serviceId     Int?
+  notes         String?
+  clientsCount  Int      @default(1)
+  mainSaleId    Int?
+  isMainSale    Boolean  @default(true)
+  service       Service? @relation(fields: [serviceId], references: [id])
+  product       Product? @relation(fields: [productId], references: [id])
+  barber        Barber   @relation(fields: [barberId], references: [id])
+
+  @@index([date])
+}
+
+model HistoricalSale {
+  id            Int      @id @default(autoincrement())
+  barberId      Int?
+  barberName    String
+  amount        Float
+  tip           Float    @default(0)
+  paymentMethod String   @default("CASH")
+  type          String   @default("SERVICE")
+  date          DateTime
+  source        String   @default("IMPORT")
+  notes         String?
+  clientsCount  Int      @default(1)
+  barber        Barber?  @relation(fields: [barberId], references: [id])
+
+  @@index([date])
+  @@index([barberName, date])
+}
+
+model Settings {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
+
+model Expense {
+  id        Int      @id @default(autoincrement())
+  month     Int
+  year      Int
+  category  String
+  label     String
+  amount    Float
+  createdAt DateTime @default(now())
+}
+
+model AdminLog {
+  id         Int      @id @default(autoincrement())
+  adminUser  String
+  action     String
+  entity     String
+  entityId   Int
+  beforeData String?
+  afterData  String?
+  createdAt  DateTime @default(now())
+}
+
+model CashReconciliation {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @unique
+  expectedCash Float
+  actualCash   Float
+  variance     Float
+  notes        String?
+  recordedBy   String
+  createdAt    DateTime @default(now())
+}
